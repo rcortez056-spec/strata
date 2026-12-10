@@ -1,0 +1,51 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Strata</title>
+<meta name="description" content="Your git history drawn as a landscape. Every folder is a layer, every big rewrite is a fault line.">
+<link rel="stylesheet" href="style.css">
+</head>
+<body>
+<header>
+  <div class="brand">STRATA</div>
+  <div class="tagline">Your git history, drawn as a landscape.</div>
+  <div id="meta" class="meta"></div>
+</header>
+
+<section id="facts" class="facts"></section>
+
+<section class="controls">
+  <label>View
+    <select id="mode"></select>
+  </label>
+  <label>Show
+    <select id="metric">
+      <option value="size">Size (net lines)</option>
+      <option value="activity">Activity (lines changed)</option>
+    </select>
+  </label>
+  <button id="play" type="button">&#9654; Play the time-lapse</button>
+  <span id="clock" class="clock"></span>
+</section>
+
+<section class="stage-wrap">
+  <div id="stage">
+    <canvas id="cv"></canvas>
+    <div id="tip" class="tip" hidden></div>
+    <div id="empty" class="empty" hidden>Not enough history to draw yet.</div>
+  </div>
+  <aside id="panel"></aside>
+</section>
+
+<section class="notes">
+  <div id="legend"></div>
+  <p class="fine" id="fine"></p>
+</section>
+
+<footer>Built by <a href="https://www.linkedin.com/in/ramon-cortez-a227a2112" target="_blank" rel="noopener">Ramon Cortez</a>. Python reads the git history. JavaScript draws it. Nothing leaves your machine.</footer>
+
+<script src="app.js"></script>
+</body>
+</html>

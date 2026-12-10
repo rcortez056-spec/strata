@@ -1,0 +1,68 @@
+# Strata
+
+Your git history, drawn as a landscape.
+
+Every top-level folder becomes a colored layer. The layer swells where you built a lot and thins where you cut. Commits that replaced large amounts of code show up as red fault lines. Point it at one repository or a whole folder of them, then press play and watch the project get built, day by day.
+
+Python reads the git history. JavaScript draws it. Nothing leaves your machine.
+
+![Strata screenshot](docs/screenshot.png)
+
+## Use it
+
+Requires Python 3.9+ and git. No other dependencies.
+
+```bash
+# print a summary in the terminal
+python -m strata summary path/to/repo
+
+# open the landscape in your browser (a repo, or a folder that contains repos)
+python -m strata serve path/to/repo
+python -m strata serve ~/code
+
+# write a static site you can host anywhere (Netlify, Vercel, GitHub Pages)
+python -m strata build ~/code --out site
+```
+
+Pointing it at a folder analyzes every git repository directly inside it, and the first view becomes the whole portfolio as one landscape.
+
+## What you see
+
+- **Portfolio view.** One band per repository, on a shared timeline.
+- **Repository view.** One band per top-level folder.
+- **Size / Activity.** Size is the running total of lines added minus lines removed. Activity is lines added plus removed (3-day average).
+- **Rewrites.** A commit that added and removed at least 150 lines is marked as a rewrite: code replaced, not just grown.
+- **Drill-down.** Click a band to see its most changed files and the commits that shaped it.
+- **Time-lapse.** Plays the history from the first commit to the last.
+
+## How it works
+
+| Part | Job |
+|---|---|
+| `strata/gitlog.py` | Runs `git log --numstat`, parses commits, handles renames, skips lockfiles, images and other generated files. Never reads author names. |
+| `strata/analyze.py` | Builds the layers, daily size and activity series, rewrite detection, per-layer top files and commits, and merges repos onto one timeline. |
+| `strata/server.py` | Serves the front end and the analysis (`/data.json`), or writes a static copy of both. |
+| `strata/cli.py` | `summary`, `serve`, `build`. |
+| `strata/web/` | The front end: plain JavaScript and canvas, no libraries. |
+
+## Honest limits
+
+- **Size is an estimate.** It is built from line counts in the history, not from the code checked out today. A file that was added and later deleted outside of git history will not be reflected.
+- **Layers are top-level folders.** Files at the top of a repo go in a layer called `(root)`. Anything beyond the eight busiest layers is grouped as `other`.
+- **Lockfiles, images, minified files and other generated files are ignored.**
+- **Only commits reachable from the checked-out branch are read.**
+- **Shallow clones show only the history they contain.**
+
+## Tests
+
+```bash
+python -m unittest discover -s tests -t .
+```
+
+The tests build small throwaway git repositories with a known history and check the parser, the layer math, rewrite detection, the portfolio merge, the CLI, the static build and the server. `tests/browser_check.py` drives the real page in a headless browser against real repositories (needs `pip install playwright`).
+
+## Demo
+
+`docs/` holds a static build made from four of my repositories (28 commits). It is real data, but a small sample; the tool is built for hundreds of commits across dozens of repositories.
+
+Built by Ramon Cortez. https://www.linkedin.com/in/ramon-cortez-a227a2112
