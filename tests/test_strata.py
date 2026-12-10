@@ -171,6 +171,11 @@ class CliAndServer(unittest.TestCase):
         data = json.loads((out / "data.json").read_text())
         self.assertEqual(data["repos"][0]["name"], "demo")
 
+    def test_note_is_written_into_the_data(self):
+        out = Path(self.tmp.name) / "site2"
+        self.assertEqual(main(["build", self.tmp.name, "--out", str(out), "--note", "Demo data: test"]), 0)
+        self.assertEqual(json.loads((out / "data.json").read_text())["note"], "Demo data: test")
+
     def test_no_repos_returns_error_code(self):
         with tempfile.TemporaryDirectory() as empty:
             self.assertEqual(main(["summary", empty]), 1)

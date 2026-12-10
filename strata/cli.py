@@ -49,10 +49,12 @@ def main(argv: list[str] | None = None) -> int:
     sv.add_argument("paths", nargs="+")
     sv.add_argument("--port", type=int, default=8000)
     sv.add_argument("--no-open", action="store_true", help="do not open a browser tab")
+    sv.add_argument("--note", default="", help="a line of text shown under the title")
 
     b = sub.add_parser("build", help="write a static site you can host anywhere")
     b.add_argument("paths", nargs="+")
     b.add_argument("--out", default="strata-site")
+    b.add_argument("--note", default="", help="a line of text shown under the title")
 
     args = ap.parse_args(argv)
     try:
@@ -64,6 +66,7 @@ def main(argv: list[str] | None = None) -> int:
         print("strata: no git history found in the paths you gave.", file=sys.stderr)
         return 1
 
+    data["note"] = getattr(args, "note", "") or ""
     if args.cmd == "summary":
         print(render_summary(data))
         return 0

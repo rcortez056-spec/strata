@@ -6,7 +6,7 @@ Every top-level folder becomes a colored layer. The layer swells where you built
 
 Python reads the git history. JavaScript draws it. Nothing leaves your machine.
 
-![Strata screenshot](docs/screenshot.png)
+![Strata on five open-source projects](docs/screenshot.png)
 
 ## Use it
 
@@ -63,6 +63,13 @@ The tests build small throwaway git repositories with a known history and check 
 
 ## Demo
 
-`docs/` holds a static build made from four of my repositories (28 commits). It is real data, but a small sample; the tool is built for hundreds of commits across dozens of repositories.
+`docs/` holds a static build made from the public git history of five well-known open-source projects: Flask, Express, Requests, Click and Jinja (24,636 commits, 2007 to today). Their history is public on GitHub; this project is not affiliated with them. Rebuild it yourself:
+
+```bash
+git clone https://github.com/pallets/flask.git /tmp/oss/flask   # and the other four
+python -m strata build /tmp/oss --out docs --note "Demo data: ..."
+```
+
+On this data the full analysis takes about four seconds.
 
 Built by Ramon Cortez. https://www.linkedin.com/in/ramon-cortez-a227a2112

@@ -96,11 +96,20 @@
     var n = scene.n, focus = selected || (hover && hover.layer), i;
     // axis
     ctx.font = '11px ui-monospace,Menlo,Consolas,monospace'; ctx.fillStyle = '#6b7788'; ctx.textAlign = 'center';
-    var step = Math.max(1, Math.ceil(n / 9));
-    for (i = 0; i < n; i += step) {
-      ctx.fillText(niceDate(scene.days[i]), xAt(i), H - 12);
-      ctx.strokeStyle = 'rgba(120,135,160,0.12)'; ctx.lineWidth = 1; ctx.beginPath(); ctx.moveTo(xAt(i), PAD.t - 6); ctx.lineTo(xAt(i), H - PAD.b + 6); ctx.stroke();
+    var ticks = [];
+    if (n > 800) { // long history: one tick per January 1st (first day of each year), thinned to about 9 labels
+      var firstIdx = [], seen = {};
+      for (i = 0; i < n; i++) { var yr = scene.days[i].slice(0, 4); if (!seen[yr]) { seen[yr] = 1; firstIdx.push([i, yr]); } }
+      var every = Math.max(1, Math.ceil(firstIdx.length / 9));
+      for (i = 0; i < firstIdx.length; i += every) ticks.push([firstIdx[i][0], firstIdx[i][1]]);
+    } else {
+      var step = Math.max(1, Math.ceil(n / 9));
+      for (i = 0; i < n; i += step) ticks.push([i, niceDate(scene.days[i])]);
     }
+    ticks.forEach(function (t) {
+      ctx.fillText(t[1], xAt(t[0]), H - 12);
+      ctx.strokeStyle = 'rgba(120,135,160,0.12)'; ctx.lineWidth = 1; ctx.beginPath(); ctx.moveTo(xAt(t[0]), PAD.t - 6); ctx.lineTo(xAt(t[0]), H - PAD.b + 6); ctx.stroke();
+    });
     // clip to revealed part
     var rx = PAD.l + reveal * (W - PAD.l - PAD.r);
     ctx.save(); ctx.beginPath(); ctx.rect(0, 0, reveal >= 1 ? W : rx, H); ctx.clip();
@@ -241,10 +250,10 @@
     if (mode === 'all' && DATA.portfolio) {
       var s = DATA.portfolio.summary; var rw = 0; DATA.repos.forEach(function (r) { rw += r.faults.length; });
       add(fmt(s.repos), 'repositories'); add(fmt(s.commits), 'commits'); add(fmt(s.adds), 'lines written'); add(fmt(s.dels), 'lines replaced or removed');
-      add(s.activeDays + ' / ' + s.spanDays, 'days with commits'); add(String(rw), 'rewrites'); add(niceDate(s.busiestDay.date) + ' (' + s.busiestDay.commits + ')', 'busiest day');
+      add(fmt(s.activeDays) + ' / ' + fmt(s.spanDays), 'days with commits'); add(String(rw), 'rewrites'); add(fmt(s.busiestDay.commits), 'commits on the busiest day (' + niceDateY(s.busiestDay.date) + ')');
     } else {
       var R = currentRepo(), q = R.summary;
-      add(fmt(q.commits), 'commits'); add(q.activeDays + ' / ' + q.spanDays, 'days with commits'); add(fmt(q.adds), 'lines written'); add(fmt(q.dels), 'lines replaced or removed'); add(fmt(q.net), 'net lines'); add(String(R.faults.length), 'rewrites'); add(String(R.layers.length), 'layers');
+      add(fmt(q.commits), 'commits'); add(fmt(q.activeDays) + ' / ' + fmt(q.spanDays), 'days with commits'); add(fmt(q.adds), 'lines written'); add(fmt(q.dels), 'lines replaced or removed'); add(fmt(q.net), 'net lines'); add(String(R.faults.length), 'rewrites'); add(String(R.layers.length), 'layers');
     }
   }
   function renderLegend() {
@@ -296,6 +305,7 @@
     if (d.repos.length > 1) { var o = el('option', null, 'All repositories (' + d.repos.length + ')'); o.value = 'all'; sel.appendChild(o); mode = 'all'; } else mode = d.repos[0].name;
     d.repos.forEach(function (r) { var o2 = el('option', null, r.name); o2.value = r.name; sel.appendChild(o2); });
     sel.value = mode;
+    if (d.note) { $('#note').textContent = d.note; $('#note').hidden = false; }
     $('#meta').textContent = 'generated ' + d.generated.slice(0, 10) + ' from ' + d.repos.length + ' ' + (d.repos.length === 1 ? 'repository' : 'repositories');
     resize(); rebuild();
   }).catch(function (e) {
