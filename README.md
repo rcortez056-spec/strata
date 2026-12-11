@@ -2,6 +2,8 @@
 
 Your git history, drawn as a landscape.
 
+**Live demo:** https://strata-git-history.vercel.app
+
 Every top-level folder becomes a colored layer. The layer swells where you built a lot and thins where you cut. Commits that replaced large amounts of code show up as red fault lines. Point it at one repository or a whole folder of them, then press play and watch the project get built, day by day.
 
 Python reads the git history. JavaScript draws it. Nothing leaves your machine.
