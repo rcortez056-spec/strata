@@ -101,6 +101,14 @@ def _run_git(repo: Path, *args: str) -> str:
     return res.stdout.decode("utf-8", "replace")
 
 
+def _parse_when(iso: str) -> datetime:
+    """Parse git's %aI date into UTC. Python before 3.11 cannot read a trailing Z, so spell it +00:00."""
+    iso = iso.strip()
+    if iso.endswith("Z"):
+        iso = iso[:-1] + "+00:00"
+    return datetime.fromisoformat(iso).astimezone(timezone.utc)
+
+
 def read_commits(repo: str | Path) -> List[Commit]:
     """All commits reachable from HEAD, oldest first, with per-file line counts."""
     repo = Path(repo)
@@ -116,7 +124,7 @@ def read_commits(repo: str | Path) -> List[Commit]:
             continue
         sha, iso, subject = head[0], head[1], FLD.join(head[2:])
         try:
-            when = datetime.fromisoformat(iso).astimezone(timezone.utc)
+            when = _parse_when(iso)
         except ValueError:
             continue
         c = Commit(sha=sha, day=when.date(), subject=subject.strip())
