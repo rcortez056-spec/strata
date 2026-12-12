@@ -9,7 +9,7 @@ from strata.analyze import analyze_paths, analyze_repo, layer_of, FAULT_MIN
 from strata.cli import main, render_summary
 from strata.gitlog import discover_repos, normalize_path, read_commits, is_ignored
 from strata.server import build_static, make_server
-from tests.helpers import commit, init, lines
+from tests.helpers import commit, git, init, lines
 
 
 def make_repo(root, name="demo"):
@@ -194,6 +194,43 @@ class CliAndServer(unittest.TestCase):
         finally:
             srv.shutdown()
             srv.server_close()
+
+
+class AllBranches(unittest.TestCase):
+    def setUp(self):
+        self.tmp = tempfile.TemporaryDirectory()
+        self.repo = init(Path(self.tmp.name) / "branchy")
+        commit(self.repo, {"src/a.py": lines(20)}, "start", "2026-12-01")
+        git(self.repo, "checkout", "-q", "-b", "feature")
+        commit(self.repo, {"web/page.html": lines(40)}, "feature work", "2026-12-02")
+        git(self.repo, "checkout", "-q", "main")
+        commit(self.repo, {"src/b.py": lines(10)}, "main work", "2026-12-03")
+
+    def tearDown(self):
+        self.tmp.cleanup()
+
+    def test_default_reads_only_the_checked_out_branch(self):
+        subjects = [c.subject for c in read_commits(self.repo)]
+        self.assertEqual(subjects, ["start", "main work"])
+
+    def test_all_branches_includes_the_other_branch_once_each(self):
+        subjects = sorted(c.subject for c in read_commits(self.repo, all_branches=True))
+        self.assertEqual(subjects, ["feature work", "main work", "start"])
+
+    def test_analysis_picks_up_the_other_branchs_layer(self):
+        plain = analyze_repo(self.repo)
+        wide = analyze_repo(self.repo, all_branches=True)
+        self.assertNotIn("web", [l["name"] for l in plain["layers"]])
+        self.assertIn("web", [l["name"] for l in wide["layers"]])
+
+    def test_cli_flag(self):
+        import io
+        from contextlib import redirect_stdout
+        buf = io.StringIO()
+        with redirect_stdout(buf):
+            code = main(["summary", "--all-branches", str(self.repo)])
+        self.assertEqual(code, 0)
+        self.assertIn("web", buf.getvalue())
 
 
 if __name__ == "__main__":

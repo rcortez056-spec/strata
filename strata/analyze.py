@@ -124,9 +124,9 @@ def analyze_commits(name: str, commits: List[Commit]) -> dict | None:
     }
 
 
-def analyze_repo(path: str | Path, name: str | None = None) -> dict | None:
+def analyze_repo(path: str | Path, name: str | None = None, all_branches: bool = False) -> dict | None:
     p = Path(path)
-    return analyze_commits(name or p.name, read_commits(p))
+    return analyze_commits(name or p.name, read_commits(p, all_branches=all_branches))
 
 
 def _aligned(repo: dict, days: List[str], key: str, carry: bool) -> List[int]:
@@ -181,7 +181,7 @@ def build_portfolio(repos: List[dict]) -> dict | None:
     }
 
 
-def analyze_paths(paths: List[str]) -> dict:
+def analyze_paths(paths: List[str], all_branches: bool = False) -> dict:
     """Entry point used by the CLI: paths may be repos or folders containing repos."""
     found = []
     for p in paths:
@@ -191,7 +191,7 @@ def analyze_paths(paths: List[str]) -> dict:
         if r not in seen:
             seen.add(r)
             unique.append(r)
-    repos = [a for a in (analyze_repo(r) for r in unique) if a]
+    repos = [a for a in (analyze_repo(r, all_branches=all_branches) for r in unique) if a]
     repos.sort(key=lambda r: r["name"].lower())
     return {
         "generated": datetime.now(timezone.utc).strftime("%Y-%m-%dT%H:%M:%SZ"),
