@@ -44,21 +44,24 @@ def main(argv: list[str] | None = None) -> int:
 
     s = sub.add_parser("summary", help="print a text summary")
     s.add_argument("paths", nargs="+")
+    s.add_argument("--all-branches", action="store_true", help="read every local and remote branch, not only the checked-out one")
 
     sv = sub.add_parser("serve", help="open the landscape in your browser")
     sv.add_argument("paths", nargs="+")
+    sv.add_argument("--all-branches", action="store_true", help="read every local and remote branch, not only the checked-out one")
     sv.add_argument("--port", type=int, default=8000)
     sv.add_argument("--no-open", action="store_true", help="do not open a browser tab")
     sv.add_argument("--note", default="", help="a line of text shown under the title")
 
     b = sub.add_parser("build", help="write a static site you can host anywhere")
     b.add_argument("paths", nargs="+")
+    b.add_argument("--all-branches", action="store_true", help="read every local and remote branch, not only the checked-out one")
     b.add_argument("--out", default="strata-site")
     b.add_argument("--note", default="", help="a line of text shown under the title")
 
     args = ap.parse_args(argv)
     try:
-        data = analyze_paths(args.paths)
+        data = analyze_paths(args.paths, all_branches=args.all_branches)
     except GitError as e:
         print(f"strata: {e}", file=sys.stderr)
         return 2

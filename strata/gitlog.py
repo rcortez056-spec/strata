@@ -109,11 +109,17 @@ def _parse_when(iso: str) -> datetime:
     return datetime.fromisoformat(iso).astimezone(timezone.utc)
 
 
-def read_commits(repo: str | Path) -> List[Commit]:
-    """All commits reachable from HEAD, oldest first, with per-file line counts."""
+def read_commits(repo: str | Path, all_branches: bool = False) -> List[Commit]:
+    """Commits oldest first, with per-file line counts.
+
+    By default only commits reachable from HEAD. With all_branches, every local and
+    remote-tracking branch is included (tags and stashes are not), and a commit that
+    sits on several branches is counted once.
+    """
     repo = Path(repo)
     fmt = f"{REC}%H{FLD}%aI{FLD}%s"
-    out = _run_git(repo, "log", "--numstat", "--no-color", "-M", f"--format={fmt}")
+    scope = ["--branches", "--remotes"] if all_branches else []
+    out = _run_git(repo, "log", *scope, "--numstat", "--no-color", "-M", f"--format={fmt}")
     commits: List[Commit] = []
     for chunk in out.split(REC):
         if not chunk.strip():

@@ -54,7 +54,7 @@ Pointing it at a folder analyzes every git repository directly inside it, and th
 - **Size is an estimate.** It is built from line counts in the history, not from the code checked out today. A file that was added and later deleted outside of git history will not be reflected.
 - **Layers are top-level folders.** Files at the top of a repo go in a layer called `(root)`. Anything beyond the eight busiest layers is grouped as `other`.
 - **Lockfiles, images, minified files and other generated files are ignored.**
-- **Only commits reachable from the checked-out branch are read.**
+- **By default only commits reachable from the checked-out branch are read.** Add `--all-branches` to include every local and remote-tracking branch. Tags and stashes are not read.
 - **Shallow clones show only the history they contain.**
 
 ## Tests
