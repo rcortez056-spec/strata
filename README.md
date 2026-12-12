@@ -1,5 +1,7 @@
 # Strata
 
+![tests](https://github.com/rcortez056-spec/strata/actions/workflows/tests.yml/badge.svg)
+
 Your git history, drawn as a landscape.
 
 **Live demo:** https://strata-git-history.vercel.app
