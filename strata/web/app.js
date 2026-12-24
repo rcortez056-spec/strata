@@ -55,7 +55,8 @@
       var t = 0; layers.forEach(function (l) { t += l.values[i] || 0; });
       totals.push(t); if (t > max) max = t;
     }
-    return { days: days, layers: layers, faults: faults, totals: totals, max: max || 1, n: n, title: title };
+    var source = mode === 'all' && DATA.portfolio ? DATA.portfolio : currentRepo();
+    return { days: days, layers: layers, faults: faults, totals: totals, max: max || 1, n: n, title: title, bytes: source.sizeUnit === 'bytes' };
   }
 
   // ---------- geometry ----------
@@ -162,6 +163,11 @@
     return { i: i };
   }
   var tip = $('#tip');
+  function sizeText(v) {
+    if (!scene.bytes) return fmt(v) + ' net lines';
+    if (v < 1024) return fmt(v) + ' B';
+    return v < 1048576 ? (v / 1024).toFixed(1) + ' KB' : (v / 1048576).toFixed(1) + ' MB';
+  }
   function showTip(h, mx, my) {
     tip.textContent = '';
     if (!h || (!h.layer && !h.fault)) { tip.hidden = true; return; }
@@ -172,7 +178,7 @@
     } else {
       var L = h.layer, v = L.values[h.i];
       tip.appendChild(el('b', null, L.name)); tip.appendChild(el('div', null, niceDateY(scene.days[h.i])));
-      tip.appendChild(el('div', null, metric === 'size' ? fmt(v) + ' net lines' : fmt(v) + ' lines changed (3-day average)'));
+      tip.appendChild(el('div', null, metric === 'size' ? sizeText(v) : fmt(v) + ' lines changed (3-day average)'));
     }
     tip.hidden = false;
     var tw = tip.offsetWidth, th = tip.offsetHeight;
@@ -263,7 +269,8 @@
       s.addEventListener('click', function () { selected = (selected === L ? null : L); selFault = null; renderPanel(); draw(); });
       lg.appendChild(s);
     });
-    $('#fine').textContent = 'Each band is a ' + (mode === 'all' ? 'repository' : 'top-level folder') + '. Size is the running total of lines added minus lines removed (an estimate of how big the part grew, not a count of the code that exists today). Activity is lines added plus removed. A rewrite is one commit that added and removed at least ' + DATA.params.faultMin + ' lines. Lockfiles, images and other generated files are ignored.';
+    $('#metric').options[0].textContent = scene.bytes ? 'Size (bytes on disk)' : 'Size (net lines)';
+    $('#fine').textContent = 'Each band is a ' + (mode === 'all' ? 'repository' : 'top-level folder') + '. ' + (scene.bytes ? 'Size is the bytes of the files at the end of each day on the checked-out branch.' : 'Size is the running total of lines added minus lines removed (an estimate of how big the part grew, not a count of the code that exists today).') + ' Activity is lines added plus removed. A rewrite is one commit that added and removed at least ' + DATA.params.faultMin + ' lines. Lockfiles, images and other generated files are ignored.';
   }
 
   // ---------- state ----------

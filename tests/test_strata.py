@@ -56,10 +56,11 @@ class RepoAnalysis(unittest.TestCase):
         names = {l["name"] for l in a["layers"]}
         self.assertEqual(names, {"src", "web", "(root)"})
         src = next(l for l in a["layers"] if l["name"] == "src")
-        # day index 0 = Dec 1: src has 200 lines; Dec 3 adds 50; Dec 4 rewrites (+200 -200)
-        self.assertEqual(src["size"][0], 200)
-        self.assertEqual(src["size"][2], 250)
-        self.assertEqual(src["size"][3], 250)
+        # size is bytes of the files at the end of each day; Dec 3 adds lines, Dec 4 rewrites
+        self.assertEqual(src["size"][0], 890)
+        self.assertGreater(src["size"][2], src["size"][0])
+        on_disk = sum(f.stat().st_size for f in (Path(self.repo) / "src").rglob("*") if f.is_file())
+        self.assertEqual(src["size"][-1], on_disk)
         self.assertEqual(src["adds"], 450)
         self.assertEqual(src["dels"], 200)
 
@@ -113,8 +114,8 @@ class Portfolio(unittest.TestCase):
             self.assertEqual(p["days"][-1], "2026-12-05")
             one = next(e for e in p["repos"] if e["name"] == "one")
             two = next(e for e in p["repos"] if e["name"] == "two")
-            self.assertEqual(one["size"], [10, 20, 20, 20, 20])  # carries forward after its last commit
-            self.assertEqual(two["size"], [0, 0, 0, 0, 30])      # nothing before it existed
+            self.assertEqual(one["size"], [len(lines(10))] + [2 * len(lines(10))] * 4)  # carries forward after its last commit
+            self.assertEqual(two["size"], [0, 0, 0, 0, len(lines(30))]) # nothing before it existed
             self.assertEqual(p["summary"]["commits"], 3)
             self.assertEqual(p["summary"]["busiestDay"]["commits"], 1)
 

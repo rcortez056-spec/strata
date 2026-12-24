@@ -2,8 +2,9 @@
 
 Honest definitions (these are also in the README):
   layer       top-level folder of a file ("(root)" for files at the top level)
-  size        running total of lines added minus lines removed in that layer, never below zero.
-              It approximates how big the layer is; it is not a line count of the checked-out code.
+  size        bytes of the files in that layer at the end of each day, read from git's stored
+              contents on the checked-out branch. Without that measurement it falls back to lines
+              added minus lines removed, never below zero.
   activity    lines added plus lines removed in that layer on that day
   rewrite     a single commit that added at least FAULT_MIN lines AND removed at least FAULT_MIN lines
 """
@@ -14,7 +15,7 @@ from datetime import date, datetime, timedelta, timezone
 from pathlib import Path
 from typing import Dict, List
 
-from .gitlog import Commit, discover_repos, read_commits
+from .gitlog import Commit, discover_repos, read_commits, read_day_sizes
 
 FAULT_MIN = 150
 TOP_LAYERS = 8
@@ -33,7 +34,24 @@ def _day_range(first: date, last: date) -> List[date]:
     return [first + timedelta(days=i) for i in range(n + 1)]
 
 
-def analyze_commits(name: str, commits: List[Commit]) -> dict | None:
+def _measured_sizes(days: List[date], day_sizes: Dict[date, Dict[str, int]], bucket) -> Dict[str, List[int]]:
+    """Per-layer byte totals for every day, carrying the last measurement over quiet days."""
+    out: Dict[str, List[int]] = defaultdict(lambda: [0] * len(days))
+    current: Dict[str, int] = {}
+    earlier = [d for d in sorted(day_sizes) if d < days[0]]
+    pending = day_sizes[earlier[-1]] if earlier else {}
+    for i, day in enumerate(days):
+        files = day_sizes.get(day, pending if i == 0 else None)
+        if files is not None:
+            current = defaultdict(int)
+            for path, size in files.items():
+                current[bucket(layer_of(path))] += size
+        for layer, total in current.items():
+            out[layer][i] = total
+    return out
+
+
+def analyze_commits(name: str, commits: List[Commit], day_sizes: Dict[date, Dict[str, int]] | None = None) -> dict | None:
     if not commits:
         return None
     first, last = commits[0].day, commits[-1].day
@@ -45,6 +63,9 @@ def analyze_commits(name: str, commits: List[Commit]) -> dict | None:
     for c in commits:
         for f in c.files:
             churn_by_layer[layer_of(f.path)] += f.adds + f.dels
+    for files_then in (day_sizes or {}).values():
+        for path in files_then:
+            churn_by_layer[layer_of(path)] += 0  # a layer of only binary files still counts
     ranked = [l for l, _ in sorted(churn_by_layer.items(), key=lambda kv: (-kv[1], kv[0]))]
     keep = ranked[:TOP_LAYERS]
     has_other = len(ranked) > TOP_LAYERS
@@ -77,6 +98,7 @@ def analyze_commits(name: str, commits: List[Commit]) -> dict | None:
         for b, (a, d) in per_layer.items():
             layer_commits[b].append({"sha": c.sha[:7], "date": c.day.isoformat(), "subject": c.subject, "adds": a, "dels": d})
 
+    measured = _measured_sizes(days, day_sizes, bucket) if day_sizes else None
     layers = []
     for l in names:
         run, size, act = 0, [], []
@@ -84,6 +106,8 @@ def analyze_commits(name: str, commits: List[Commit]) -> dict | None:
             run = max(0, run + adds[l][i] - dels[l][i])
             size.append(run)
             act.append(adds[l][i] + dels[l][i])
+        if measured is not None:
+            size = measured.get(l, [0] * n)
         top_files = sorted(files[l].items(), key=lambda kv: (-(kv[1][0] + kv[1][1]), kv[0]))[:TOP_FILES]
         top_commits = sorted(layer_commits[l], key=lambda x: -(x["adds"] + x["dels"]))[:TOP_COMMITS]
         layers.append({
@@ -106,6 +130,7 @@ def analyze_commits(name: str, commits: List[Commit]) -> dict | None:
     biggest = max(commits, key=lambda c: c.adds + c.dels)
     return {
         "name": name,
+        "sizeUnit": "bytes" if day_sizes else "lines",
         "days": [d.isoformat() for d in days],
         "commitsPerDay": commits_per_day,
         "layers": layers,
@@ -126,7 +151,10 @@ def analyze_commits(name: str, commits: List[Commit]) -> dict | None:
 
 def analyze_repo(path: str | Path, name: str | None = None, all_branches: bool = False) -> dict | None:
     p = Path(path)
-    return analyze_commits(name or p.name, read_commits(p, all_branches=all_branches))
+    commits = read_commits(p, all_branches=all_branches)
+    if not commits:
+        return None
+    return analyze_commits(name or p.name, commits, read_day_sizes(p))
 
 
 def _aligned(repo: dict, days: List[str], key: str, carry: bool) -> List[int]:
@@ -165,6 +193,7 @@ def build_portfolio(repos: List[dict]) -> dict | None:
     per_day = [sum(e["commits"][i] for e in entries) for i in range(len(days))]
     busiest_i = max(range(len(days)), key=lambda i: per_day[i])
     return {
+        "sizeUnit": "bytes" if all(r.get("sizeUnit") == "bytes" for r in repos) else "lines",
         "days": days,
         "repos": entries,
         "summary": {
