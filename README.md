@@ -34,7 +34,7 @@ Pointing it at a folder analyzes every git repository directly inside it, and th
 
 - **Portfolio view.** One band per repository, on a shared timeline.
 - **Repository view.** One band per top-level folder.
-- **Size / Activity.** Size is the running total of lines added minus lines removed. Activity is lines added plus removed (3-day average).
+- **Size / Activity.** Size is the bytes of the files at the end of each day. Activity is lines added plus removed (3-day average).
 - **Rewrites.** A commit that added and removed at least 150 lines is marked as a rewrite: code replaced, not just grown.
 - **Drill-down.** Click a band to see its most changed files and the commits that shaped it.
 - **Time-lapse.** Plays the history from the first commit to the last.
@@ -51,7 +51,7 @@ Pointing it at a folder analyzes every git repository directly inside it, and th
 
 ## Honest limits
 
-- **Size is an estimate.** It is built from line counts in the history, not from the code checked out today. A file that was added and later deleted outside of git history will not be reflected.
+- **Size is bytes of the stored files** at the end of each day with commits, following the checked-out branch's main line. Lines and churn still come from git's line counts, so activity under-counts very long lines and binary files. The demo data in `docs/` was built with the earlier line-based estimate, and its labels read net lines.
 - **Layers are top-level folders.** Files at the top of a repo go in a layer called `(root)`. Anything beyond the eight busiest layers is grouped as `other`.
 - **Lockfiles, images, minified files and other generated files are ignored.**
 - **By default only commits reachable from the checked-out branch are read.** Add `--all-branches` to include every local and remote-tracking branch. Tags and stashes are not read.

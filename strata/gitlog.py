@@ -9,7 +9,7 @@ import subprocess
 from dataclasses import dataclass, field
 from datetime import date, datetime, timezone
 from pathlib import Path
-from typing import List
+from typing import Dict, List
 
 REC = "\x1e"  # record separator between commits
 FLD = "\x1f"  # field separator inside the header line
@@ -107,6 +107,35 @@ def _parse_when(iso: str) -> datetime:
     if iso.endswith("Z"):
         iso = iso[:-1] + "+00:00"
     return datetime.fromisoformat(iso).astimezone(timezone.utc)
+
+
+def read_day_sizes(repo: str | Path) -> Dict[date, Dict[str, int]]:
+    """{day: {path: bytes}} for the files as they were at the end of each day with commits.
+
+    Follows the checked-out branch's first-parent line, so a merged branch's files appear
+    on the day of the merge. Sizes come from git's stored file contents, binary files included.
+    """
+    repo = Path(repo)
+    out = _run_git(repo, "log", "--first-parent", "--no-color", f"--format=%H{FLD}%aI")
+    newest: Dict[date, str] = {}
+    for line in out.splitlines():  # newest commit first
+        sha, _, iso = line.partition(FLD)
+        try:
+            day = _parse_when(iso).date()
+        except ValueError:
+            continue
+        newest.setdefault(day, sha)
+    sizes: Dict[date, Dict[str, int]] = {}
+    for day, sha in newest.items():
+        files: Dict[str, int] = {}
+        for entry in _run_git(repo, "ls-tree", "-r", "-l", "-z", sha).split("\0"):
+            meta, tab, path = entry.partition("\t")
+            parts = meta.split()
+            if not tab or len(parts) != 4 or parts[1] != "blob" or is_ignored(path):
+                continue
+            files[path] = int(parts[3])
+        sizes[day] = files
+    return sizes
 
 
 def read_commits(repo: str | Path, all_branches: bool = False) -> List[Commit]:
